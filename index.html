@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Exam Clock</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      text-align: center;
+      background: black;
+      color: #00ff00;
+    }
+    #display {
+      font-size: 120px;
+      margin-top: 20px;
+    }
+    #endTime {
+      font-size: 25px;
+      margin-top: 10px;
+      color: white;
+    }
+    .warning {
+      color: red !important;
+      animation: blink 1s infinite;
+    }
+    @keyframes blink {
+      0%, 50%, 100% { opacity: 1; }
+      25%, 75% { opacity: 0.3; }
+    }
+    .controls {
+      margin-top: 20px;
+    }
+    input {
+      padding: 10px;
+      font-size: 18px;
+      width: 100px;
+      text-align: center;
+      margin: 5px;
+    }
+    button {
+      padding: 10px 20px;
+      font-size: 18px;
+      margin: 5px;
+      cursor: pointer;
+    }
+    .active {
+      background: #006eff;
+      color: black;
+    }
+    #fsBtn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+    }
+    #timerControls {
+      transition: 0.3s;
+    }
+  </style>
+</head>
+<body>
+
+<h1>Exam Clock</h1>
+<div id="display">00:00:00</div>
+<div id="endTime"></div>
+
+<div class="controls">
+  <button onclick="setMode('clock')" id="clockBtn" class="active">Clock</button>
+  <button onclick="setMode('timer')" id="timerBtn">Countdown</button>
+</div>
+
+<!-- Timer Controls -->
+<div class="controls" id="timerControls">
+  <input type="number" id="hours" min="0" placeholder="Hours">
+  <input type="number" id="minutes" min="0" placeholder="Minutes">
+  <br>
+  <button onclick="setTimer()">Set</button>
+  <button onclick="startTimer()">Start</button>
+  <button onclick="pauseTimer()">Pause</button>
+  <button onclick="resetTimer()">Reset</button>
+  <button onclick="toggleLock()">🔒 Lock</button>
+</div>
+
+<button id="fsBtn" onclick="toggleFullscreen()">Fullscreen</button>
+
+<audio id="alarmSound">
+  <source src="https://www.soundjay.com/button/beep-07.wav" type="audio/wav">
+</audio>
+
+<script>
+let mode = "clock";
+let countdownTime = 0;
+let timerInterval = null;
+let locked = false;
+
+// CLOCK LOOP
+setInterval(() => {
+  if (mode === "clock") {
+    const now = new Date();
+    document.getElementById("display").innerHTML = now.toLocaleTimeString();
+    document.getElementById("endTime").innerHTML = now.toLocaleDateString();
+  }
+}, 1000);
+
+// START TIMER
+function startTimer() {
+  if (!timerInterval) {
+    timerInterval = setInterval(() => {
+      if (countdownTime > 0) {
+        countdownTime--;
+
+        if (countdownTime <= 300) {
+          document.getElementById("display").classList.add("warning");
+        }
+
+        if (mode === "timer") displayTime();
+
+      } else {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        document.getElementById("alarmSound").play();
+        alert("Time's up!");
+      }
+    }, 1000);
+  }
+}
+
+// SET TIMER (Hours + Minutes)
+function setTimer() {
+  if (locked) return;
+
+  let h = parseInt(document.getElementById("hours").value);
+  let m = parseInt(document.getElementById("minutes").value);
+  if (isNaN(h) || h < 0) h = 0;
+  if (isNaN(m) || m < 0) m = 0;
+
+  countdownTime = h*3600 + m*60;
+  displayTime();
+
+  const end = new Date(Date.now() + countdownTime*1000);
+  document.getElementById("endTime").innerHTML = "Ends at: " + end.toLocaleTimeString();
+}
+
+// PAUSE TIMER
+function pauseTimer() {
+  clearInterval(timerInterval);
+  timerInterval = null;
+}
+
+// RESET TIMER
+function resetTimer() {
+  clearInterval(timerInterval);
+  timerInterval = null;
+  countdownTime = 0;
+  document.getElementById("display").classList.remove("warning");
+  displayTime();
+  document.getElementById("endTime").innerHTML = "";
+}
+
+// DISPLAY HH:MM:SS
+function displayTime() {
+  let h = Math.floor(countdownTime/3600);
+  let m = Math.floor((countdownTime%3600)/60);
+  let s = countdownTime % 60;
+  document.getElementById("display").innerHTML =
+    String(h).padStart(2,'0') + ":" +
+    String(m).padStart(2,'0') + ":" +
+    String(s).padStart(2,'0');
+}
+
+// MODE SWITCH (Hide Setters in Clock mode)
+function setMode(newMode) {
+  mode = newMode;
+  document.getElementById("clockBtn").classList.remove("active");
+  document.getElementById("timerBtn").classList.remove("active");
+
+  if (mode === "clock") {
+    document.getElementById("clockBtn").classList.add("active");
+    document.getElementById("timerControls").style.display = "none"; // hide setters
+  } else {
+    document.getElementById("timerBtn").classList.add("active");
+    document.getElementById("timerControls").style.display = "block"; // show setters
+    displayTime();
+  }
+}
+
+// LOCK CONTROLS
+function toggleLock() {
+  locked = !locked;
+  alert(locked ? "Locked!" : "Unlocked!");
+}
+
+// FULLSCREEN
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen();
+  } else {
+    document.exitFullscreen();
+  }
+}
+</script>
+
+</body>
+</html>
